@@ -16,7 +16,7 @@ export function QRCodeDisplay() {
     );
   }
 
-  const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=192x192&data=${encodeURIComponent(qrData?.url || '')}`;
+  const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=192x192&data=${encodeURIComponent((qrData as any)?.url || '')}`;
 
   return (
     <div className="inline-block bg-white p-6 rounded-2xl shadow-[0_0_20px_rgba(0,212,255,0.3)]" data-testid="qr-code-container">

@@ -53,7 +53,6 @@ export const insertSongRequestSchema = createInsertSchema(songRequests).pick({
 
 export const insertVoteSchema = createInsertSchema(votes).pick({
   songRequestId: true,
-  ipAddress: true,
 });
 
 export type InsertUser = z.infer<typeof insertUserSchema>;

@@ -137,7 +137,7 @@ export function LiveQueue({ isDashboard = false }: LiveQueueProps) {
       {/* Queue Items */}
       <div className="space-y-4">
         {pendingRequests.map((request, index) => {
-          const youtubeData = extractYouTubeData(request.youtubeUrl, request.youtubeThumbnail, request.youtubeDuration);
+          const youtubeData = extractYouTubeData(request.youtubeUrl || undefined, request.youtubeThumbnail || undefined, request.youtubeDuration || undefined);
           
           return (
             <Card key={request.id} className="rounded-xl p-4 border border-club-light-gray hover:border-club-cyan/30 transition-all duration-200 backdrop-blur-[10px] bg-[rgba(45,45,45,0.8)]">
