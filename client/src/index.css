@@ -1,0 +1,164 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: hsl(240, 7%, 6%);
+  --foreground: hsl(0, 0%, 100%);
+  --card: hsl(240, 5%, 10%);
+  --card-foreground: hsl(0, 0%, 100%);
+  --popover: hsl(240, 5%, 10%);
+  --popover-foreground: hsl(0, 0%, 100%);
+  --primary: hsl(194, 100%, 50%);
+  --primary-foreground: hsl(240, 7%, 6%);
+  --secondary: hsl(240, 5%, 10%);
+  --secondary-foreground: hsl(0, 0%, 100%);
+  --muted: hsl(240, 5%, 18%);
+  --muted-foreground: hsl(240, 4%, 46%);
+  --accent: hsl(240, 5%, 18%);
+  --accent-foreground: hsl(0, 0%, 100%);
+  --destructive: hsl(0, 84%, 60%);
+  --destructive-foreground: hsl(0, 0%, 100%);
+  --border: hsl(240, 5%, 18%);
+  --input: hsl(240, 5%, 18%);
+  --ring: hsl(194, 100%, 50%);
+  --chart-1: hsl(194, 100%, 50%);
+  --chart-2: hsl(159, 100%, 36%);
+  --chart-3: hsl(42, 93%, 56%);
+  --chart-4: hsl(147, 79%, 42%);
+  --chart-5: hsl(341, 75%, 51%);
+  --sidebar: hsl(240, 5%, 10%);
+  --sidebar-foreground: hsl(0, 0%, 100%);
+  --sidebar-primary: hsl(194, 100%, 50%);
+  --sidebar-primary-foreground: hsl(240, 7%, 6%);
+  --sidebar-accent: hsl(240, 5%, 18%);
+  --sidebar-accent-foreground: hsl(0, 0%, 100%);
+  --sidebar-border: hsl(240, 5%, 18%);
+  --sidebar-ring: hsl(194, 100%, 50%);
+  --font-sans: 'Inter', sans-serif;
+  --font-serif: Georgia, serif;
+  --font-mono: Menlo, monospace;
+  --radius: 0.75rem;
+  --club-cyan: hsl(194, 100%, 50%);
+  --club-purple: hsl(258, 83%, 67%);
+  --club-dark: hsl(240, 7%, 6%);
+  --club-gray: hsl(240, 5%, 10%);
+  --club-light-gray: hsl(240, 5%, 18%);
+}
+
+.dark {
+  --background: hsl(240, 7%, 6%);
+  --foreground: hsl(0, 0%, 100%);
+  --card: hsl(240, 5%, 10%);
+  --card-foreground: hsl(0, 0%, 100%);
+  --popover: hsl(240, 5%, 10%);
+  --popover-foreground: hsl(0, 0%, 100%);
+  --primary: hsl(194, 100%, 50%);
+  --primary-foreground: hsl(240, 7%, 6%);
+  --secondary: hsl(240, 5%, 10%);
+  --secondary-foreground: hsl(0, 0%, 100%);
+  --muted: hsl(240, 5%, 18%);
+  --muted-foreground: hsl(240, 4%, 46%);
+  --accent: hsl(240, 5%, 18%);
+  --accent-foreground: hsl(0, 0%, 100%);
+  --destructive: hsl(0, 84%, 60%);
+  --destructive-foreground: hsl(0, 0%, 100%);
+  --border: hsl(240, 5%, 18%);
+  --input: hsl(240, 5%, 18%);
+  --ring: hsl(194, 100%, 50%);
+  --chart-1: hsl(194, 100%, 50%);
+  --chart-2: hsl(159, 100%, 36%);
+  --chart-3: hsl(42, 93%, 56%);
+  --chart-4: hsl(147, 79%, 42%);
+  --chart-5: hsl(341, 75%, 51%);
+  --sidebar: hsl(240, 5%, 10%);
+  --sidebar-foreground: hsl(0, 0%, 100%);
+  --sidebar-primary: hsl(194, 100%, 50%);
+  --sidebar-primary-foreground: hsl(240, 7%, 6%);
+  --sidebar-accent: hsl(240, 5%, 18%);
+  --sidebar-accent-foreground: hsl(0, 0%, 100%);
+  --sidebar-border: hsl(240, 5%, 18%);
+  --sidebar-ring: hsl(194, 100%, 50%);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply font-sans antialiased bg-background text-foreground;
+  }
+}
+
+/* Custom Club Beat styles */
+.club-cyan {
+  color: var(--club-cyan);
+}
+
+.bg-club-cyan {
+  background-color: var(--club-cyan);
+}
+
+.club-purple {
+  color: var(--club-purple);
+}
+
+.bg-club-purple {
+  background-color: var(--club-purple);
+}
+
+.club-dark {
+  background-color: var(--club-dark);
+}
+
+.bg-club-dark {
+  background-color: var(--club-dark);
+}
+
+.club-gray {
+  background-color: var(--club-gray);
+}
+
+.bg-club-gray {
+  background-color: var(--club-gray);
+}
+
+.club-light-gray {
+  background-color: var(--club-light-gray);
+}
+
+.bg-club-light-gray {
+  background-color: var(--club-light-gray);
+}
+
+.border-club-light-gray {
+  border-color: var(--club-light-gray);
+}
+
+.border-club-cyan\/30 {
+  border-color: hsla(194, 100%, 50%, 0.3);
+}
+
+.text-club-dark {
+  color: var(--club-dark);
+}
+
+.shadow-club-cyan\/25 {
+  box-shadow: 0 4px 6px -1px hsla(194, 100%, 50%, 0.25), 0 2px 4px -1px hsla(194, 100%, 50%, 0.25);
+}
+
+.hover\:shadow-club-cyan\/25:hover {
+  box-shadow: 0 4px 6px -1px hsla(194, 100%, 50%, 0.25), 0 2px 4px -1px hsla(194, 100%, 50%, 0.25);
+}
+
+/* Animation utilities */
+@keyframes vote-bounce {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.1); }
+}
+
+.animate-vote-bounce {
+  animation: vote-bounce 0.3s ease-in-out;
+}

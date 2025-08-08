@@ -1,0 +1,68 @@
+import { sql, relations } from "drizzle-orm";
+import { pgTable, text, varchar, integer, timestamp, boolean } from "drizzle-orm/pg-core";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod";
+
+export const users = pgTable("users", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  username: text("username").notNull().unique(),
+  password: text("password").notNull(),
+});
+
+export const songRequests = pgTable("song_requests", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  requesterName: text("requester_name").notNull(),
+  songTitle: text("song_title").notNull(),
+  artist: text("artist").notNull(),
+  youtubeUrl: text("youtube_url"),
+  youtubeThumbnail: text("youtube_thumbnail"),
+  youtubeDuration: text("youtube_duration"),
+  status: text("status").notNull().default("pending"), // pending, playing, played, dismissed
+  createdAt: timestamp("created_at").default(sql`now()`).notNull(),
+  playedAt: timestamp("played_at"),
+});
+
+export const votes = pgTable("votes", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  songRequestId: varchar("song_request_id").references(() => songRequests.id).notNull(),
+  ipAddress: text("ip_address").notNull(),
+  createdAt: timestamp("created_at").default(sql`now()`).notNull(),
+});
+
+export const songRequestsRelations = relations(songRequests, ({ many }) => ({
+  votes: many(votes),
+}));
+
+export const votesRelations = relations(votes, ({ one }) => ({
+  songRequest: one(songRequests, {
+    fields: [votes.songRequestId],
+    references: [songRequests.id],
+  }),
+}));
+
+export const insertUserSchema = createInsertSchema(users).pick({
+  username: true,
+  password: true,
+});
+
+export const insertSongRequestSchema = createInsertSchema(songRequests).pick({
+  requesterName: true,
+  songTitle: true,
+  artist: true,
+});
+
+export const insertVoteSchema = createInsertSchema(votes).pick({
+  songRequestId: true,
+  ipAddress: true,
+});
+
+export type InsertUser = z.infer<typeof insertUserSchema>;
+export type User = typeof users.$inferSelect;
+export type SongRequest = typeof songRequests.$inferSelect;
+export type InsertSongRequest = z.infer<typeof insertSongRequestSchema>;
+export type Vote = typeof votes.$inferSelect;
+export type InsertVote = z.infer<typeof insertVoteSchema>;
+
+export type SongRequestWithVotes = SongRequest & {
+  voteCount: number;
+};

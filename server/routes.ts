@@ -1,0 +1,183 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { WebSocketServer, WebSocket } from "ws";
+import { storage } from "./storage";
+import { youTubeService } from "./youtube";
+import { insertSongRequestSchema, insertVoteSchema } from "@shared/schema";
+
+// Store active WebSocket connections
+const clients = new Set<WebSocket>();
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  const httpServer = createServer(app);
+  
+  // Setup WebSocket server
+  const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
+  
+  wss.on('connection', (ws) => {
+    clients.add(ws);
+    console.log('Client connected to WebSocket');
+    
+    ws.on('close', () => {
+      clients.delete(ws);
+      console.log('Client disconnected from WebSocket');
+    });
+    
+    ws.on('error', (error) => {
+      console.error('WebSocket error:', error);
+      clients.delete(ws);
+    });
+  });
+  
+  // Broadcast to all connected clients
+  function broadcast(message: any) {
+    const data = JSON.stringify(message);
+    clients.forEach(client => {
+      if (client.readyState === WebSocket.OPEN) {
+        client.send(data);
+      }
+    });
+  }
+
+  // Get client IP address
+  function getClientIP(req: any): string {
+    return req.headers['x-forwarded-for']?.split(',')[0] || 
+           req.connection.remoteAddress || 
+           req.socket.remoteAddress || 
+           '127.0.0.1';
+  }
+
+  // Song request routes
+  app.get('/api/song-requests', async (req, res) => {
+    try {
+      const requests = await storage.getSongRequests();
+      res.json(requests);
+    } catch (error) {
+      console.error('Error fetching song requests:', error);
+      res.status(500).json({ error: 'Failed to fetch song requests' });
+    }
+  });
+
+  app.post('/api/song-requests', async (req, res) => {
+    try {
+      const validatedData = insertSongRequestSchema.parse(req.body);
+      
+      // Search YouTube for the song
+      const query = `${validatedData.songTitle} ${validatedData.artist}`;
+      const youtubeResult = await youTubeService.searchSong(query);
+      
+      const requestData = {
+        ...validatedData,
+        youtubeUrl: youtubeResult?.url,
+        youtubeThumbnail: youtubeResult?.thumbnail,
+        youtubeDuration: youtubeResult?.duration,
+      };
+      
+      const songRequest = await storage.createSongRequest(requestData);
+      
+      // Broadcast update to all connected clients
+      broadcast({ 
+        type: 'song-request-added', 
+        data: songRequest,
+        youtube: youtubeResult 
+      });
+      
+      res.status(201).json(songRequest);
+    } catch (error) {
+      console.error('Error creating song request:', error);
+      res.status(400).json({ error: 'Failed to create song request' });
+    }
+  });
+
+  app.put('/api/song-requests/:id/status', async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { status } = req.body;
+      
+      const playedAt = status === 'playing' ? new Date() : undefined;
+      const updatedRequest = await storage.updateSongRequestStatus(id, status, playedAt);
+      
+      if (!updatedRequest) {
+        return res.status(404).json({ error: 'Song request not found' });
+      }
+      
+      // Broadcast update to all connected clients
+      broadcast({ 
+        type: 'song-request-updated', 
+        data: updatedRequest 
+      });
+      
+      res.json(updatedRequest);
+    } catch (error) {
+      console.error('Error updating song request:', error);
+      res.status(500).json({ error: 'Failed to update song request' });
+    }
+  });
+
+  app.delete('/api/song-requests/:id', async (req, res) => {
+    try {
+      const { id } = req.params;
+      await storage.deleteSongRequest(id);
+      
+      // Broadcast update to all connected clients
+      broadcast({ 
+        type: 'song-request-deleted', 
+        data: { id } 
+      });
+      
+      res.status(204).send();
+    } catch (error) {
+      console.error('Error deleting song request:', error);
+      res.status(500).json({ error: 'Failed to delete song request' });
+    }
+  });
+
+  // Vote routes
+  app.post('/api/votes', async (req, res) => {
+    try {
+      const ipAddress = getClientIP(req);
+      const voteData = { ...insertVoteSchema.parse(req.body), ipAddress };
+      
+      // Check if user already voted for this request
+      const hasVoted = await storage.hasUserVoted(voteData.songRequestId, ipAddress);
+      if (hasVoted) {
+        return res.status(409).json({ error: 'You have already voted for this song' });
+      }
+      
+      const vote = await storage.createVote(voteData);
+      
+      // Get updated requests to broadcast new vote counts
+      const requests = await storage.getSongRequests();
+      broadcast({ 
+        type: 'votes-updated', 
+        data: requests 
+      });
+      
+      res.status(201).json(vote);
+    } catch (error) {
+      console.error('Error creating vote:', error);
+      res.status(400).json({ error: 'Failed to create vote' });
+    }
+  });
+
+  // Stats route
+  app.get('/api/stats', async (req, res) => {
+    try {
+      const stats = await storage.getStats();
+      res.json(stats);
+    } catch (error) {
+      console.error('Error fetching stats:', error);
+      res.status(500).json({ error: 'Failed to fetch stats' });
+    }
+  });
+
+  // QR Code route - returns the URL for QR code generation
+  app.get('/api/qr-code-url', (req, res) => {
+    const domains = process.env.REPLIT_DOMAINS ? process.env.REPLIT_DOMAINS.split(',')[0] : 'localhost:5000';
+    const protocol = process.env.NODE_ENV === 'production' ? 'https' : 'http';
+    const url = `${protocol}://${domains}`;
+    res.json({ url });
+  });
+
+  return httpServer;
+}
