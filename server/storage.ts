@@ -40,7 +40,7 @@ export interface IStorage {
   getStats(): Promise<{ totalRequests: number; totalVotes: number; activeUsers: number }>;
   
   // Tip methods
-  createTip(tip: InsertTip & { stripePaymentIntentId?: string }): Promise<Tip>;
+  createTip(tip: InsertTip & { darajaCheckoutRequestId?: string; phoneNumber?: string }): Promise<Tip>;
   getTips(): Promise<Tip[]>;
   updateTipStatus(id: string, status: string): Promise<Tip | undefined>;
   
@@ -160,10 +160,13 @@ export class DatabaseStorage implements IStorage {
     };
   }
 
-  async createTip(tip: InsertTip & { stripePaymentIntentId?: string }): Promise<Tip> {
+  async createTip(tip: InsertTip & { darajaCheckoutRequestId?: string; phoneNumber?: string }): Promise<Tip> {
     const [newTip] = await db
       .insert(tips)
-      .values(tip)
+      .values({
+        ...tip,
+        currency: 'KSH' // Always set currency to KSH for Kenya
+      })
       .returning();
     return newTip;
   }

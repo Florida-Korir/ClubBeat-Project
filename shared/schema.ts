@@ -33,9 +33,12 @@ export const votes = pgTable("votes", {
 export const tips = pgTable("tips", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   tipper: text("tipper").notNull(), // table number or name
-  amount: integer("amount").notNull(), // amount in cents
+  amount: integer("amount").notNull(), // amount in KSH
   message: text("message"), // optional tip message
-  stripePaymentIntentId: text("stripe_payment_intent_id"),
+  darajaCheckoutRequestId: text("daraja_checkout_request_id"), // M-Pesa checkout request ID
+  mpesaReceiptNumber: text("mpesa_receipt_number"), // M-Pesa receipt number when completed
+  phoneNumber: text("phone_number"), // Phone number used for M-Pesa
+  currency: text("currency").notNull().default("KSH"),
   status: text("status").notNull().default("pending"), // pending, completed, failed
   createdAt: timestamp("created_at").default(sql`now()`).notNull(),
 });
@@ -82,6 +85,8 @@ export const insertTipSchema = createInsertSchema(tips).pick({
   tipper: true,
   amount: true,
   message: true,
+}).extend({
+  phoneNumber: z.string().regex(/^254\d{9}$/, "Phone number must be in format 254XXXXXXXXX"),
 });
 
 export const insertFeedbackSchema = createInsertSchema(feedback).pick({

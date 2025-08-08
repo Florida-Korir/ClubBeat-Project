@@ -23,7 +23,8 @@ import { DollarSign, Heart } from "lucide-react";
 
 const tipSchema = z.object({
   tipper: z.string().min(1, "Table number is required"),
-  amount: z.number().min(5, "Minimum tip is $5").max(500, "Maximum tip is $500"),
+  phoneNumber: z.string().regex(/^254\d{9}$/, "Phone number must be in format 254XXXXXXXXX"),
+  amount: z.number().min(50, "Minimum tip is KSH 50").max(5000, "Maximum tip is KSH 5,000"),
   message: z.string().optional(),
 });
 
@@ -42,7 +43,8 @@ export function TipDialog({ isOpen, onClose }: TipDialogProps) {
     resolver: zodResolver(tipSchema),
     defaultValues: {
       tipper: "",
-      amount: 10,
+      phoneNumber: "254",
+      amount: 100,
       message: "",
     },
   });
@@ -51,19 +53,19 @@ export function TipDialog({ isOpen, onClose }: TipDialogProps) {
     mutationFn: async (data: TipFormData) => {
       const response = await apiRequest("POST", "/api/tips", {
         ...data,
-        amount: data.amount * 100, // Convert to cents
+        amount: data.amount, // Amount in KSH, no conversion needed
       });
       return response.json();
     },
     onSuccess: (data) => {
-      if (data.clientSecret) {
+      if (data.checkoutRequestID) {
         setStep('payment');
-        // In a real implementation, you would integrate with Stripe here
+        // Daraja API integration - user will receive M-Pesa prompt
         toast({
-          title: "Tip processing",
-          description: "Your tip is being processed...",
+          title: "M-Pesa prompt sent",
+          description: "Check your phone for M-Pesa payment prompt",
         });
-        // Simulate payment success
+        // Simulate payment success for now
         setTimeout(() => {
           toast({
             title: "Thank you!",
@@ -92,7 +94,7 @@ export function TipDialog({ isOpen, onClose }: TipDialogProps) {
     createTipMutation.mutate(data);
   };
 
-  const predefinedAmounts = [5, 10, 20, 50];
+  const predefinedAmounts = [50, 100, 200, 500];
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
@@ -131,6 +133,26 @@ export function TipDialog({ isOpen, onClose }: TipDialogProps) {
 
               <FormField
                 control={form.control}
+                name="phoneNumber"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-sm font-medium text-gray-300">M-Pesa Phone Number</FormLabel>
+                    <FormControl>
+                      <Input
+                        {...field}
+                        placeholder="254712345678"
+                        className="bg-club-dark border-club-light-gray text-white"
+                        data-testid="tip-phone-input"
+                      />
+                    </FormControl>
+                    <p className="text-xs text-gray-400 mt-1">Enter your M-Pesa phone number (format: 254XXXXXXXXX)</p>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
                 name="amount"
                 render={({ field }) => (
                   <FormItem>
@@ -151,20 +173,20 @@ export function TipDialog({ isOpen, onClose }: TipDialogProps) {
                             onClick={() => field.onChange(amount)}
                             data-testid={`tip-amount-${amount}`}
                           >
-                            ${amount}
+                            KSH {amount}
                           </Button>
                         ))}
                       </div>
                       
                       {/* Custom amount */}
                       <div className="flex items-center space-x-2">
-                        <DollarSign className="h-4 w-4 text-gray-400" />
+                        <span className="text-gray-400 text-sm font-medium">KSH</span>
                         <Input
                           type="number"
                           value={field.value}
                           onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
-                          min={5}
-                          max={500}
+                          min={50}
+                          max={5000}
                           className="bg-club-dark border-club-light-gray text-white"
                           data-testid="custom-tip-amount"
                         />
@@ -211,7 +233,7 @@ export function TipDialog({ isOpen, onClose }: TipDialogProps) {
                   className="bg-club-cyan text-club-dark hover:bg-club-cyan/90"
                   data-testid="send-tip-button"
                 >
-                  {createTipMutation.isPending ? "Processing..." : `Send $${form.watch('amount')} Tip`}
+                  {createTipMutation.isPending ? "Processing..." : `Send KSH ${form.watch('amount')} Tip`}
                 </Button>
               </DialogFooter>
             </form>

@@ -28,7 +28,7 @@ export default function Home() {
     if (message.type === 'tip-received') {
       toast({
         title: "Tip Sent!",
-        description: `$${message.data.amount} tip sent to the DJ!`,
+        description: `KSH ${message.data.amount} tip sent to the DJ!`,
       });
     }
   });

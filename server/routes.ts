@@ -192,20 +192,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const validatedData = insertTipSchema.parse(req.body);
       
-      // For now, create tip without Stripe integration
-      // In production, you would create a payment intent here
+      // For now, create tip without Daraja API integration
+      // In production, you would integrate with Daraja API here
       const tip = await storage.createTip({
         ...validatedData,
-        status: 'completed' // Simulate successful payment
+        phoneNumber: validatedData.phoneNumber,
+        status: 'pending' // Will be updated when M-Pesa payment completes
       });
+      
+      // Simulate Daraja API response
+      const checkoutRequestID = `ws_CO_${Date.now()}`;
       
       // Broadcast tip notification
       broadcast({ 
         type: 'tip-received', 
-        data: { amount: validatedData.amount / 100, tipper: validatedData.tipper, message: validatedData.message }
+        data: { amount: validatedData.amount, tipper: validatedData.tipper, message: validatedData.message, currency: 'KSH' }
       });
       
-      res.status(201).json({ success: true, tip });
+      res.status(201).json({ 
+        success: true, 
+        tip, 
+        checkoutRequestID,
+        message: 'M-Pesa prompt sent to your phone'
+      });
     } catch (error) {
       console.error('Error creating tip:', error);
       res.status(400).json({ error: 'Failed to create tip' });
