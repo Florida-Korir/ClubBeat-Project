@@ -1,0 +1,647 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ClubBeat - DJ Song Request System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'club-cyan': '#00D4FF',
+                        'club-purple': '#8B5CF6',
+                        'club-dark': '#0F0F0F',
+                        'club-gray': '#1A1A1A',
+                        'club-light-gray': '#2D2D2D'
+                    },
+                    fontFamily: {
+                        'inter': ['Inter', 'sans-serif']
+                    },
+                    animation: {
+                        'pulse-glow': 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'vote-bounce': 'bounce 0.3s ease-in-out',
+                        'slide-up': 'slideUp 0.5s ease-out'
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        @keyframes slideUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        .glow-effect {
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.3);
+        }
+        
+        .vote-button:hover {
+            transform: scale(1.05);
+            transition: transform 0.2s ease;
+        }
+        
+        .request-card {
+            backdrop-filter: blur(10px);
+            background: rgba(45, 45, 45, 0.8);
+        }
+    </style>
+</head>
+<body class="bg-club-dark text-white font-inter">
+
+    <!-- @COMPONENT: AppContainer [main application container] -->
+    <div id="app-container" class="min-h-screen">
+        
+        <!-- Navigation Header -->
+        <!-- @COMPONENT: NavigationHeader [app navigation and branding] -->
+        <header class="bg-club-gray border-b border-club-light-gray sticky top-0 z-50">
+            <div class="max-w-6xl mx-auto px-4 py-4">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-10 h-10 bg-gradient-to-r from-club-cyan to-club-purple rounded-lg flex items-center justify-center">
+                            <i class="fas fa-music text-white text-lg"></i>
+                        </div>
+                        <h1 class="text-2xl font-bold bg-gradient-to-r from-club-cyan to-club-purple bg-clip-text text-transparent">
+                            ClubBeat
+                        </h1>
+                    </div>
+                    
+                    <!-- View Toggle -->
+                    <div class="flex space-x-2 bg-club-light-gray rounded-lg p-1">
+                        <button id="user-view-btn" class="px-4 py-2 rounded-md text-sm font-medium bg-club-cyan text-club-dark transition-all duration-200">
+                            User View
+                        </button>
+                        <button id="dj-view-btn" class="px-4 py-2 rounded-md text-sm font-medium text-gray-400 hover:text-white transition-all duration-200">
+                            DJ Dashboard
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+        <!-- @END_COMPONENT: NavigationHeader -->
+
+        <!-- User Interface -->
+        <!-- @COMPONENT: UserInterface [song request interface for club-goers] -->
+        <div id="user-interface" class="block">
+            
+            <!-- Hero Section with QR Code -->
+            <!-- @COMPONENT: HeroSection [main landing area with QR code] -->
+            <section class="relative py-12 px-4">
+                <!-- Club atmosphere background image -->
+                <div class="absolute inset-0 z-0">
+                    <img src="https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&h=1080" 
+                         alt="Club atmosphere with DJ and crowd" 
+                         class="w-full h-full object-cover opacity-20">
+                    <div class="absolute inset-0 bg-gradient-to-b from-club-dark/80 to-club-dark/90"></div>
+                </div>
+                
+                <div class="relative z-10 max-w-4xl mx-auto text-center">
+                    <h2 class="text-4xl md:text-6xl font-bold mb-6 bg-gradient-to-r from-club-cyan to-club-purple bg-clip-text text-transparent">
+                        Request Your Beat
+                    </h2>
+                    <p class="text-xl text-gray-300 mb-8 max-w-2xl mx-auto">
+                        Scan the QR code or use the form below to request your favorite tracks. Vote for songs and watch the live queue!
+                    </p>
+                    
+                    <!-- QR Code Display -->
+                    <div class="inline-block bg-white p-6 rounded-2xl glow-effect">
+                        <div class="w-48 h-48 bg-gray-100 flex items-center justify-center text-gray-600">
+                            <!-- QR Code placeholder - in production this would be generated dynamically -->
+                            <div class="text-center">
+                                <i class="fas fa-qrcode text-6xl mb-2"></i>
+                                <p class="text-sm">QR Code</p>
+                                <p class="text-xs">clubbeat.app/request</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <p class="text-sm text-gray-400 mt-4">
+                        <i class="fas fa-mobile-alt mr-2"></i>
+                        Scan with your phone camera
+                    </p>
+                </div>
+            </section>
+            <!-- @END_COMPONENT: HeroSection -->
+
+            <!-- Song Request Form -->
+            <!-- @COMPONENT: SongRequestForm [form for submitting new song requests] -->
+            <section class="py-8 px-4">
+                <div class="max-w-2xl mx-auto">
+                    <div class="request-card rounded-2xl p-8 border border-club-light-gray">
+                        <h3 class="text-2xl font-bold mb-6 text-center">Request a Song</h3>
+                        
+                        <form id="song-request-form" class="space-y-6">
+                            <!-- @STATE: requestForm:{name:string, song:string, artist:string} -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-300 mb-2">Your Name</label>
+                                <input type="text" 
+                                       data-bind="form.name"
+                                       placeholder="Enter your name" 
+                                       class="w-full px-4 py-3 bg-club-dark border border-club-light-gray rounded-lg focus:ring-2 focus:ring-club-cyan focus:border-transparent text-white placeholder-gray-400 transition-all duration-200">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-300 mb-2">Song Title</label>
+                                <input type="text" 
+                                       data-bind="form.song"
+                                       placeholder="Song title" 
+                                       class="w-full px-4 py-3 bg-club-dark border border-club-light-gray rounded-lg focus:ring-2 focus:ring-club-cyan focus:border-transparent text-white placeholder-gray-400 transition-all duration-200">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-300 mb-2">Artist</label>
+                                <input type="text" 
+                                       data-bind="form.artist"
+                                       placeholder="Artist name" 
+                                       class="w-full px-4 py-3 bg-club-dark border border-club-light-gray rounded-lg focus:ring-2 focus:ring-club-cyan focus:border-transparent text-white placeholder-gray-400 transition-all duration-200">
+                            </div>
+                            
+                            <!-- YouTube Search Results Preview -->
+                            <div id="youtube-preview" class="hidden">
+                                <label class="block text-sm font-medium text-gray-300 mb-2">Found on YouTube</label>
+                                <div class="bg-club-dark border border-club-light-gray rounded-lg p-4">
+                                    <!-- @FUNCTIONALITY: YouTube API integration for song search and preview -->
+                                    <div class="flex items-center space-x-4">
+                                        <img data-mock-image="true" data-implementation="YouTube thumbnail" class="w-16 h-16 rounded-lg object-cover" src="https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?ixlib=rb-4.0.3&auto=format&fit=crop&w=100&h=100" alt="Song thumbnail">
+                                        <div class="flex-1">
+                                            <p class="font-medium text-white" data-bind="youtube.title">Song Title - Artist</p>
+                                            <p class="text-sm text-gray-400" data-bind="youtube.duration">3:42</p>
+                                        </div>
+                                        <i class="fab fa-youtube text-red-500 text-xl"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <button type="submit" 
+                                    data-event="click:handleSongRequest"
+                                    data-implementation="Should validate form and submit to API"
+                                    class="w-full bg-gradient-to-r from-club-cyan to-club-purple text-club-dark font-semibold py-4 rounded-lg hover:shadow-lg hover:shadow-club-cyan/25 transition-all duration-200 transform hover:scale-105">
+                                <i class="fas fa-plus mr-2"></i>
+                                Add to Queue
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </section>
+            <!-- @END_COMPONENT: SongRequestForm -->
+
+            <!-- Live Queue -->
+            <!-- @COMPONENT: LiveQueue [real-time song request queue display] -->
+            <section class="py-8 px-4">
+                <div class="max-w-4xl mx-auto">
+                    <div class="flex items-center justify-between mb-6">
+                        <h3 class="text-2xl font-bold">Live Queue</h3>
+                        <div class="flex items-center space-x-2">
+                            <div class="w-3 h-3 bg-green-500 rounded-full animate-pulse"></div>
+                            <span class="text-sm text-gray-400">Live Updates</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Current Playing -->
+                    <div class="request-card rounded-2xl p-6 border border-club-cyan/30 mb-6 glow-effect">
+                        <div class="flex items-center space-x-2 mb-3">
+                            <i class="fas fa-play text-club-cyan"></i>
+                            <span class="text-sm font-medium text-club-cyan">NOW PLAYING</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h4 class="font-semibold text-lg" data-bind="currentSong.title">Blinding Lights</h4>
+                                <p class="text-gray-400" data-bind="currentSong.artist">The Weeknd</p>
+                                <p class="text-sm text-gray-500">Requested by <span data-bind="currentSong.requester">Sarah M.</span></p>
+                            </div>
+                            <div class="text-right">
+                                <div class="flex items-center space-x-1 text-club-cyan">
+                                    <i class="fas fa-heart"></i>
+                                    <span data-bind="currentSong.votes">23</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Queue Items -->
+                    <!-- @MAP: queueItems.map(item => ( -->
+                    <div class="space-y-4">
+                        <div class="request-card rounded-xl p-4 border border-club-light-gray hover:border-club-cyan/30 transition-all duration-200">
+                            <div class="flex items-center justify-between">
+                                <div class="flex-1">
+                                    <div class="flex items-center space-x-3 mb-2">
+                                        <span class="bg-club-light-gray text-gray-300 text-xs px-2 py-1 rounded-full">#1</span>
+                                        <span class="text-xs text-gray-500">3 min ago</span>
+                                    </div>
+                                    <h4 class="font-medium" data-bind="item.title">Shape of You</h4>
+                                    <p class="text-gray-400 text-sm" data-bind="item.artist">Ed Sheeran</p>
+                                    <p class="text-xs text-gray-500">Requested by <span data-bind="item.requester">Alex K.</span></p>
+                                </div>
+                                <div class="flex items-center space-x-4">
+                                    <!-- YouTube Preview -->
+                                    <button class="text-gray-400 hover:text-red-500 transition-colors">
+                                        <i class="fab fa-youtube"></i>
+                                    </button>
+                                    <!-- Vote Button -->
+                                    <button class="vote-button flex items-center space-x-2 bg-club-light-gray hover:bg-club-cyan/20 px-3 py-2 rounded-lg transition-all duration-200"
+                                            data-event="click:handleVote"
+                                            data-implementation="Should update vote count via API">
+                                        <i class="fas fa-heart text-club-cyan"></i>
+                                        <span data-bind="item.votes" class="font-medium">15</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="request-card rounded-xl p-4 border border-club-light-gray hover:border-club-cyan/30 transition-all duration-200">
+                            <div class="flex items-center justify-between">
+                                <div class="flex-1">
+                                    <div class="flex items-center space-x-3 mb-2">
+                                        <span class="bg-club-light-gray text-gray-300 text-xs px-2 py-1 rounded-full">#2</span>
+                                        <span class="text-xs text-gray-500">5 min ago</span>
+                                    </div>
+                                    <h4 class="font-medium" data-bind="item.title">Levitating</h4>
+                                    <p class="text-gray-400 text-sm" data-bind="item.artist">Dua Lipa</p>
+                                    <p class="text-xs text-gray-500">Requested by <span data-bind="item.requester">Maya S.</span></p>
+                                </div>
+                                <div class="flex items-center space-x-4">
+                                    <button class="text-gray-400 hover:text-red-500 transition-colors">
+                                        <i class="fab fa-youtube"></i>
+                                    </button>
+                                    <button class="vote-button flex items-center space-x-2 bg-club-light-gray hover:bg-club-cyan/20 px-3 py-2 rounded-lg transition-all duration-200">
+                                        <i class="fas fa-heart text-club-cyan"></i>
+                                        <span data-bind="item.votes" class="font-medium">12</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="request-card rounded-xl p-4 border border-club-light-gray hover:border-club-cyan/30 transition-all duration-200">
+                            <div class="flex items-center justify-between">
+                                <div class="flex-1">
+                                    <div class="flex items-center space-x-3 mb-2">
+                                        <span class="bg-club-light-gray text-gray-300 text-xs px-2 py-1 rounded-full">#3</span>
+                                        <span class="text-xs text-gray-500">7 min ago</span>
+                                    </div>
+                                    <h4 class="font-medium" data-bind="item.title">Good 4 U</h4>
+                                    <p class="text-gray-400 text-sm" data-bind="item.artist">Olivia Rodrigo</p>
+                                    <p class="text-xs text-gray-500">Requested by <span data-bind="item.requester">Jordan L.</span></p>
+                                </div>
+                                <div class="flex items-center space-x-4">
+                                    <button class="text-gray-400 hover:text-red-500 transition-colors">
+                                        <i class="fab fa-youtube"></i>
+                                    </button>
+                                    <button class="vote-button flex items-center space-x-2 bg-club-light-gray hover:bg-club-cyan/20 px-3 py-2 rounded-lg transition-all duration-200">
+                                        <i class="fas fa-heart text-club-cyan"></i>
+                                        <span data-bind="item.votes" class="font-medium">8</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- @END_MAP )) -->
+                </div>
+            </section>
+            <!-- @END_COMPONENT: LiveQueue -->
+        </div>
+        <!-- @END_COMPONENT: UserInterface -->
+
+        <!-- DJ Dashboard -->
+        <!-- @COMPONENT: DJDashboard [admin interface for managing song requests] -->
+        <div id="dj-interface" class="hidden">
+            
+            <!-- Dashboard Header -->
+            <section class="py-6 px-4 bg-club-gray border-b border-club-light-gray">
+                <div class="max-w-6xl mx-auto">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between space-y-4 md:space-y-0">
+                        <div>
+                            <h2 class="text-3xl font-bold text-white">DJ Dashboard</h2>
+                            <p class="text-gray-400">Manage song requests and control the queue</p>
+                        </div>
+                        
+                        <!-- Stats -->
+                        <div class="flex space-x-6">
+                            <div class="text-center">
+                                <div class="text-2xl font-bold text-club-cyan" data-bind="stats.totalRequests">47</div>
+                                <div class="text-xs text-gray-400">Total Requests</div>
+                            </div>
+                            <div class="text-center">
+                                <div class="text-2xl font-bold text-club-purple" data-bind="stats.totalVotes">312</div>
+                                <div class="text-xs text-gray-400">Total Votes</div>
+                            </div>
+                            <div class="text-center">
+                                <div class="text-2xl font-bold text-green-500" data-bind="stats.activeUsers">23</div>
+                                <div class="text-xs text-gray-400">Active Users</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Controls & Filters -->
+            <section class="py-4 px-4 bg-club-light-gray border-b border-club-light-gray">
+                <div class="max-w-6xl mx-auto">
+                    <div class="flex flex-wrap items-center justify-between gap-4">
+                        <!-- Filter Options -->
+                        <div class="flex items-center space-x-4">
+                            <select class="bg-club-dark border border-club-light-gray rounded-lg px-3 py-2 text-white text-sm">
+                                <option>All Requests</option>
+                                <option>Top Voted</option>
+                                <option>Recent</option>
+                                <option>Pending</option>
+                            </select>
+                            
+                            <button class="bg-club-cyan text-club-dark px-4 py-2 rounded-lg text-sm font-medium hover:bg-club-cyan/90 transition-colors">
+                                <i class="fas fa-sort-amount-down mr-2"></i>
+                                Sort by Votes
+                            </button>
+                        </div>
+                        
+                        <!-- Action Buttons -->
+                        <div class="flex items-center space-x-2">
+                            <button class="bg-green-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-green-700 transition-colors">
+                                <i class="fas fa-play mr-2"></i>
+                                Play Next
+                            </button>
+                            <button class="bg-red-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-red-700 transition-colors">
+                                <i class="fas fa-times mr-2"></i>
+                                Clear Queue
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- DJ Queue Management -->
+            <section class="py-6 px-4">
+                <div class="max-w-6xl mx-auto">
+                    
+                    <!-- Currently Playing -->
+                    <div class="request-card rounded-2xl p-6 border border-green-500/30 mb-6 bg-green-500/5">
+                        <div class="flex items-center space-x-2 mb-4">
+                            <i class="fas fa-play text-green-500"></i>
+                            <span class="text-sm font-medium text-green-500">CURRENTLY PLAYING</span>
+                            <div class="flex-1"></div>
+                            <span class="text-xs text-gray-400">Started 2:15 ago</span>
+                        </div>
+                        
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center space-x-4">
+                                <!-- DJ mixing console background image -->
+                                <img src="https://images.unsplash.com/photo-1598300042247-d088f8ab3a91?ixlib=rb-4.0.3&auto=format&fit=crop&w=100&h=100" 
+                                     alt="DJ mixing console with turntables and sliders" 
+                                     class="w-16 h-16 rounded-lg object-cover">
+                                <div>
+                                    <h4 class="font-semibold text-lg">Blinding Lights</h4>
+                                    <p class="text-gray-400">The Weeknd</p>
+                                    <p class="text-sm text-gray-500">Requested by Sarah M. • 23 votes</p>
+                                </div>
+                            </div>
+                            
+                            <div class="flex items-center space-x-2">
+                                <button class="bg-yellow-600 text-white px-3 py-2 rounded-lg text-sm hover:bg-yellow-700 transition-colors">
+                                    <i class="fas fa-forward mr-1"></i>
+                                    Skip
+                                </button>
+                                <button class="bg-red-600 text-white px-3 py-2 rounded-lg text-sm hover:bg-red-700 transition-colors">
+                                    <i class="fas fa-stop mr-1"></i>
+                                    Stop
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Pending Requests -->
+                    <h3 class="text-xl font-bold mb-4">Pending Requests</h3>
+                    
+                    <div class="space-y-3">
+                        <!-- @MAP: pendingRequests.map(request => ( -->
+                        <div class="request-card rounded-xl p-4 border border-club-light-gray">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center space-x-4">
+                                    <div class="flex flex-col items-center">
+                                        <span class="bg-club-cyan text-club-dark text-sm font-bold px-2 py-1 rounded">#1</span>
+                                        <span class="text-xs text-gray-500 mt-1">2 min</span>
+                                    </div>
+                                    
+                                    <!-- Album art placeholder -->
+                                    <img src="https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?ixlib=rb-4.0.3&auto=format&fit=crop&w=60&h=60" 
+                                         alt="Music album cover" 
+                                         class="w-12 h-12 rounded-lg object-cover">
+                                    
+                                    <div>
+                                        <h4 class="font-medium">Shape of You</h4>
+                                        <p class="text-gray-400 text-sm">Ed Sheeran</p>
+                                        <p class="text-xs text-gray-500">Requested by Alex K.</p>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-center space-x-4">
+                                    <!-- Vote Count -->
+                                    <div class="flex items-center space-x-2 bg-club-light-gray px-3 py-2 rounded-lg">
+                                        <i class="fas fa-heart text-club-cyan"></i>
+                                        <span class="font-medium">15</span>
+                                    </div>
+                                    
+                                    <!-- YouTube Link -->
+                                    <button class="text-gray-400 hover:text-red-500 transition-colors">
+                                        <i class="fab fa-youtube text-lg"></i>
+                                    </button>
+                                    
+                                    <!-- Actions -->
+                                    <div class="flex items-center space-x-2">
+                                        <button class="bg-green-600 text-white px-3 py-2 rounded-lg text-sm hover:bg-green-700 transition-colors"
+                                                data-event="click:handlePlayRequest"
+                                                data-implementation="Should mark as currently playing">
+                                            <i class="fas fa-play mr-1"></i>
+                                            Play
+                                        </button>
+                                        <button class="bg-red-600 text-white px-3 py-2 rounded-lg text-sm hover:bg-red-700 transition-colors"
+                                                data-event="click:handleDismissRequest"
+                                                data-implementation="Should remove from queue">
+                                            <i class="fas fa-times mr-1"></i>
+                                            Dismiss
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="request-card rounded-xl p-4 border border-club-light-gray">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center space-x-4">
+                                    <div class="flex flex-col items-center">
+                                        <span class="bg-club-light-gray text-gray-300 text-sm font-bold px-2 py-1 rounded">#2</span>
+                                        <span class="text-xs text-gray-500 mt-1">4 min</span>
+                                    </div>
+                                    
+                                    <img src="https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?ixlib=rb-4.0.3&auto=format&fit=crop&w=60&h=60" 
+                                         alt="Music album cover" 
+                                         class="w-12 h-12 rounded-lg object-cover">
+                                    
+                                    <div>
+                                        <h4 class="font-medium">Levitating</h4>
+                                        <p class="text-gray-400 text-sm">Dua Lipa</p>
+                                        <p class="text-xs text-gray-500">Requested by Maya S.</p>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-center space-x-4">
+                                    <div class="flex items-center space-x-2 bg-club-light-gray px-3 py-2 rounded-lg">
+                                        <i class="fas fa-heart text-club-cyan"></i>
+                                        <span class="font-medium">12</span>
+                                    </div>
+                                    
+                                    <button class="text-gray-400 hover:text-red-500 transition-colors">
+                                        <i class="fab fa-youtube text-lg"></i>
+                                    </button>
+                                    
+                                    <div class="flex items-center space-x-2">
+                                        <button class="bg-green-600 text-white px-3 py-2 rounded-lg text-sm hover:bg-green-700 transition-colors">
+                                            <i class="fas fa-play mr-1"></i>
+                                            Play
+                                        </button>
+                                        <button class="bg-red-600 text-white px-3 py-2 rounded-lg text-sm hover:bg-red-700 transition-colors">
+                                            <i class="fas fa-times mr-1"></i>
+                                            Dismiss
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="request-card rounded-xl p-4 border border-club-light-gray">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center space-x-4">
+                                    <div class="flex flex-col items-center">
+                                        <span class="bg-club-light-gray text-gray-300 text-sm font-bold px-2 py-1 rounded">#3</span>
+                                        <span class="text-xs text-gray-500 mt-1">6 min</span>
+                                    </div>
+                                    
+                                    <img src="https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?ixlib=rb-4.0.3&auto=format&fit=crop&w=60&h=60" 
+                                         alt="Music album cover" 
+                                         class="w-12 h-12 rounded-lg object-cover">
+                                    
+                                    <div>
+                                        <h4 class="font-medium">Good 4 U</h4>
+                                        <p class="text-gray-400 text-sm">Olivia Rodrigo</p>
+                                        <p class="text-xs text-gray-500">Requested by Jordan L.</p>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-center space-x-4">
+                                    <div class="flex items-center space-x-2 bg-club-light-gray px-3 py-2 rounded-lg">
+                                        <i class="fas fa-heart text-club-cyan"></i>
+                                        <span class="font-medium">8</span>
+                                    </div>
+                                    
+                                    <button class="text-gray-400 hover:text-red-500 transition-colors">
+                                        <i class="fab fa-youtube text-lg"></i>
+                                    </button>
+                                    
+                                    <div class="flex items-center space-x-2">
+                                        <button class="bg-green-600 text-white px-3 py-2 rounded-lg text-sm hover:bg-green-700 transition-colors">
+                                            <i class="fas fa-play mr-1"></i>
+                                            Play
+                                        </button>
+                                        <button class="bg-red-600 text-white px-3 py-2 rounded-lg text-sm hover:bg-red-700 transition-colors">
+                                            <i class="fas fa-times mr-1"></i>
+                                            Dismiss
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- @END_MAP )) -->
+                    </div>
+                </div>
+            </section>
+        </div>
+        <!-- @END_COMPONENT: DJDashboard -->
+
+    </div>
+    <!-- @END_COMPONENT: AppContainer -->
+
+    <!-- JavaScript for Interface Switching and Basic Interactions -->
+    <script>
+        // TODO: Implement Socket.io for real-time updates
+        // TODO: Implement YouTube API integration
+        // TODO: Implement backend API calls for CRUD operations
+        // TODO: Implement proper form validation and error handling
+        
+        (function() {
+            // Interface switching functionality
+            const userViewBtn = document.getElementById('user-view-btn');
+            const djViewBtn = document.getElementById('dj-view-btn');
+            const userInterface = document.getElementById('user-interface');
+            const djInterface = document.getElementById('dj-interface');
+            
+            userViewBtn.addEventListener('click', function() {
+                userInterface.classList.remove('hidden');
+                djInterface.classList.add('hidden');
+                userViewBtn.classList.add('bg-club-cyan', 'text-club-dark');
+                userViewBtn.classList.remove('text-gray-400');
+                djViewBtn.classList.remove('bg-club-cyan', 'text-club-dark');
+                djViewBtn.classList.add('text-gray-400');
+            });
+            
+            djViewBtn.addEventListener('click', function() {
+                djInterface.classList.remove('hidden');
+                userInterface.classList.add('hidden');
+                djViewBtn.classList.add('bg-club-cyan', 'text-club-dark');
+                djViewBtn.classList.remove('text-gray-400');
+                userViewBtn.classList.remove('bg-club-cyan', 'text-club-dark');
+                userViewBtn.classList.add('text-gray-400');
+            });
+            
+            // Form submission handling
+            const songRequestForm = document.getElementById('song-request-form');
+            if (songRequestForm) {
+                songRequestForm.addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    // TODO: Implement actual form submission logic
+                    console.log('Song request submitted');
+                    
+                    // Show success feedback (placeholder)
+                    const submitBtn = this.querySelector('button[type="submit"]');
+                    const originalText = submitBtn.innerHTML;
+                    submitBtn.innerHTML = '<i class="fas fa-check mr-2"></i>Added!';
+                    submitBtn.classList.add('bg-green-500');
+                    
+                    setTimeout(() => {
+                        submitBtn.innerHTML = originalText;
+                        submitBtn.classList.remove('bg-green-500');
+                        this.reset();
+                    }, 2000);
+                });
+            }
+            
+            // Vote button interactions
+            document.addEventListener('click', function(e) {
+                if (e.target.closest('.vote-button')) {
+                    const button = e.target.closest('.vote-button');
+                    const voteCount = button.querySelector('span');
+                    const currentVotes = parseInt(voteCount.textContent);
+                    
+                    // TODO: Implement actual voting logic with API call
+                    voteCount.textContent = currentVotes + 1;
+                    button.classList.add('animate-vote-bounce');
+                    
+                    setTimeout(() => {
+                        button.classList.remove('animate-vote-bounce');
+                    }, 300);
+                }
+            });
+            
+            // Simulate real-time updates (in production, this would be Socket.io)
+            function simulateRealTimeUpdates() {
+                // TODO: Replace with actual Socket.io implementation
+                console.log('Real-time updates would be handled here');
+            }
+            
+            // Initialize
+            simulateRealTimeUpdates();
+        })();
+    </script>
+</body>
+</html>
