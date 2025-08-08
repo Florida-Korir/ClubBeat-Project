@@ -73,11 +73,11 @@ export function SongRequestForm() {
                 name="requesterName"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-sm font-medium text-gray-300">Your Name</FormLabel>
+                    <FormLabel className="text-sm font-medium text-gray-300">Your table number</FormLabel>
                     <FormControl>
                       <Input
                         {...field}
-                        placeholder="Enter your name"
+                        placeholder="Enter your table number"
                         className="bg-club-dark border-club-light-gray text-white placeholder-gray-400 focus:ring-2 focus:ring-club-cyan focus:border-transparent"
                         data-testid="input-requester-name"
                       />
