@@ -1,0 +1,89 @@
+AI Prompt: Build Me a DJ Song Request Web System (ClubBeat)
+I want you to help me build a web-based DJ song request system like RequestNow, called ClubBeat. The system will allow club-goers to scan a QR code and submit song requests through a mobile-friendly web interface.
+
+🔧 Requirements:
+🎵 Frontend (for Users)
+A clean, mobile-friendly web interface (HTML/CSS/JS or a JS framework like React or Svelte).
+Users can:
+
+Enter their name
+
+Enter a song they want to request
+
+View the current song request queue
+
+Vote for songs already requested
+
+📲 QR Code Integration
+Automatically generate and display a QR code that links to the request page.
+
+Users scan the QR code at the club and are taken to the request interface.
+
+🎧 DJ Dashboard
+A separate web interface where the DJ/admin can:
+
+See all song requests
+
+See vote counts
+
+Mark songs as “played” or “dismissed”
+
+Filter by top-voted requests
+
+🧠 Backend
+REST API to handle requests (GET, POST)
+
+Real-time updates using WebSockets or Socket.io so the DJ view updates instantly
+
+Use a database like SQLite or PostgreSQL to store:
+
+Requests
+
+Votes
+
+User info
+
+🎶 YouTube/Spotify/Music App Integration
+The system must integrate with either:
+
+Spotify API
+
+YouTube Data API
+
+Or any public music search API
+
+The goal is:
+
+When a user submits a song request, the system automatically searches for the song via YouTube or Spotify.
+
+The request entry includes a search result preview, such as a link, embed, or thumbnail.
+
+This helps DJs verify or quickly access requested songs.
+
+💻 Technology Stack
+Backend: Node.js with Express (or Go or Django if preferred)
+
+Frontend: Plain HTML/JS or React/Svelte
+
+Database: SQLite (easy to test) or PostgreSQL
+
+Real-time Communication: Socket.io or native WebSockets
+
+QR Code: Use a library like qrcode in Node.js to generate QR codes
+
+YouTube/Spotify Integration: Use respective APIs to search and fetch songs
+
+⭐ Optional Features
+Voting limited to once per user per song (via IP or session)
+
+M-Pesa or Mobile Money integration to tip the DJ and prioritize requests
+
+Analytics Dashboard for most requested songs
+
+📦 Deliverables I Want
+Full project folder with organized and well-commented code
+
+A README file with setup instructions
+
+A working demo or test setup
+
