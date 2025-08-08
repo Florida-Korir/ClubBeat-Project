@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { type SongRequestWithVotes } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
@@ -6,9 +7,11 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Heart, Play, Youtube, Clock } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Heart, Play, Youtube, Clock, AlertTriangle } from "lucide-react";
 import { extractYouTubeData } from "@/lib/youtube";
 import { formatDistanceToNow } from "date-fns";
+import { DJFeedbackDialog } from "@/components/dj-feedback-dialog";
 
 interface LiveQueueProps {
   isDashboard?: boolean;
@@ -17,6 +20,7 @@ interface LiveQueueProps {
 export function LiveQueue({ isDashboard = false }: LiveQueueProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [selectedSongForFeedback, setSelectedSongForFeedback] = useState<SongRequestWithVotes | null>(null);
 
   const { data: requests, isLoading } = useQuery<SongRequestWithVotes[]>({
     queryKey: ["/api/song-requests"],
@@ -86,6 +90,7 @@ export function LiveQueue({ isDashboard = false }: LiveQueueProps) {
 
   const currentlyPlaying = requests.find(r => r.status === 'playing');
   const pendingRequests = requests.filter(r => r.status === 'pending');
+  const dismissedRequests = requests.filter(r => r.status === 'dismissed' && r.djFeedback);
 
   const handleVote = (songRequestId: string) => {
     voteMutation.mutate(songRequestId);
@@ -97,6 +102,10 @@ export function LiveQueue({ isDashboard = false }: LiveQueueProps) {
 
   const handleDelete = (id: string) => {
     deleteMutation.mutate(id);
+  };
+
+  const handleFeedbackDismiss = (request: SongRequestWithVotes) => {
+    setSelectedSongForFeedback(request);
   };
 
   return (
@@ -207,7 +216,7 @@ export function LiveQueue({ isDashboard = false }: LiveQueueProps) {
                       <Button
                         size="sm"
                         variant="destructive"
-                        onClick={() => handleDelete(request.id)}
+                        onClick={() => handleFeedbackDismiss(request)}
                         disabled={deleteMutation.isPending}
                         className="bg-red-600 hover:bg-red-700"
                         data-testid={`dismiss-button-${request.id}`}
@@ -223,6 +232,45 @@ export function LiveQueue({ isDashboard = false }: LiveQueueProps) {
           );
         })}
       </div>
+
+      {/* Dismissed Requests with Feedback (for users) */}
+      {!isDashboard && dismissedRequests.length > 0 && (
+        <div className="mt-8">
+          <h4 className="text-lg font-semibold text-white mb-4">DJ Feedback</h4>
+          <div className="space-y-3">
+            {dismissedRequests.map((request) => (
+              <Alert key={request.id} className="border-red-500/30 bg-red-500/10">
+                <AlertTriangle className="h-4 w-4 text-red-500" />
+                <AlertDescription className="text-white">
+                  <div className="font-medium">
+                    "{request.songTitle}" by {request.artist}
+                  </div>
+                  <div className="text-sm text-gray-400 mt-1">
+                    Requested by {request.requesterName}
+                  </div>
+                  <div className="text-sm text-red-300 mt-2">
+                    <strong>DJ Feedback:</strong> {request.djFeedback}
+                  </div>
+                </AlertDescription>
+              </Alert>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* DJ Feedback Dialog */}
+      {selectedSongForFeedback && (
+        <DJFeedbackDialog
+          isOpen={!!selectedSongForFeedback}
+          onClose={() => setSelectedSongForFeedback(null)}
+          songRequest={{
+            id: selectedSongForFeedback.id,
+            songTitle: selectedSongForFeedback.songTitle,
+            artist: selectedSongForFeedback.artist,
+            requesterName: selectedSongForFeedback.requesterName,
+          }}
+        />
+      )}
     </div>
   );
 }

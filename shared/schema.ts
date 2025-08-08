@@ -18,6 +18,7 @@ export const songRequests = pgTable("song_requests", {
   youtubeThumbnail: text("youtube_thumbnail"),
   youtubeDuration: text("youtube_duration"),
   status: text("status").notNull().default("pending"), // pending, playing, played, dismissed
+  djFeedback: text("dj_feedback"), // Optional feedback from DJ when dismissing
   createdAt: timestamp("created_at").default(sql`now()`).notNull(),
   playedAt: timestamp("played_at"),
 });

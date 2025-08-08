@@ -22,11 +22,11 @@ export interface IStorage {
   createSongRequest(request: InsertSongRequest & { youtubeUrl?: string; youtubeThumbnail?: string; youtubeDuration?: string }): Promise<SongRequest>;
   getSongRequests(): Promise<SongRequestWithVotes[]>;
   getSongRequestById(id: string): Promise<SongRequest | undefined>;
-  updateSongRequestStatus(id: string, status: string, playedAt?: Date): Promise<SongRequest | undefined>;
+  updateSongRequestStatus(id: string, status: string, playedAt?: Date, djFeedback?: string): Promise<SongRequest | undefined>;
   deleteSongRequest(id: string): Promise<void>;
   
   // Vote methods
-  createVote(vote: InsertVote): Promise<Vote>;
+  createVote(vote: InsertVote & { ipAddress: string }): Promise<Vote>;
   getVotesByRequest(songRequestId: string): Promise<Vote[]>;
   hasUserVoted(songRequestId: string, ipAddress: string): Promise<boolean>;
   
@@ -72,6 +72,7 @@ export class DatabaseStorage implements IStorage {
         youtubeThumbnail: songRequests.youtubeThumbnail,
         youtubeDuration: songRequests.youtubeDuration,
         status: songRequests.status,
+        djFeedback: songRequests.djFeedback,
         createdAt: songRequests.createdAt,
         playedAt: songRequests.playedAt,
         voteCount: sql<number>`count(${votes.id})`.as('voteCount'),
@@ -89,10 +90,10 @@ export class DatabaseStorage implements IStorage {
     return request || undefined;
   }
 
-  async updateSongRequestStatus(id: string, status: string, playedAt?: Date): Promise<SongRequest | undefined> {
+  async updateSongRequestStatus(id: string, status: string, playedAt?: Date, djFeedback?: string): Promise<SongRequest | undefined> {
     const [updated] = await db
       .update(songRequests)
-      .set({ status, playedAt })
+      .set({ status, playedAt, djFeedback })
       .where(eq(songRequests.id, id))
       .returning();
     return updated || undefined;
@@ -103,7 +104,7 @@ export class DatabaseStorage implements IStorage {
     await db.delete(songRequests).where(eq(songRequests.id, id));
   }
 
-  async createVote(vote: InsertVote): Promise<Vote> {
+  async createVote(vote: InsertVote & { ipAddress: string }): Promise<Vote> {
     const [newVote] = await db
       .insert(votes)
       .values(vote)

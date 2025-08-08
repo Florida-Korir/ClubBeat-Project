@@ -92,10 +92,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put('/api/song-requests/:id/status', async (req, res) => {
     try {
       const { id } = req.params;
-      const { status } = req.body;
+      const { status, djFeedback } = req.body;
       
       const playedAt = status === 'playing' ? new Date() : undefined;
-      const updatedRequest = await storage.updateSongRequestStatus(id, status, playedAt);
+      const updatedRequest = await storage.updateSongRequestStatus(id, status, playedAt, djFeedback);
       
       if (!updatedRequest) {
         return res.status(404).json({ error: 'Song request not found' });
