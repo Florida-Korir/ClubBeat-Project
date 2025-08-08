@@ -2,13 +2,19 @@ import {
   users, 
   songRequests, 
   votes,
+  tips,
+  feedback,
   type User, 
   type InsertUser,
   type SongRequest,
   type InsertSongRequest,
   type Vote,
   type InsertVote,
-  type SongRequestWithVotes
+  type SongRequestWithVotes,
+  type Tip,
+  type InsertTip,
+  type Feedback,
+  type InsertFeedback
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, sql, and } from "drizzle-orm";
@@ -32,6 +38,16 @@ export interface IStorage {
   
   // Stats methods
   getStats(): Promise<{ totalRequests: number; totalVotes: number; activeUsers: number }>;
+  
+  // Tip methods
+  createTip(tip: InsertTip & { stripePaymentIntentId?: string }): Promise<Tip>;
+  getTips(): Promise<Tip[]>;
+  updateTipStatus(id: string, status: string): Promise<Tip | undefined>;
+  
+  // Feedback methods
+  createFeedback(feedback: InsertFeedback): Promise<Feedback>;
+  getFeedback(): Promise<Feedback[]>;
+  updateFeedbackStatus(id: string, status: string): Promise<Feedback | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -142,6 +158,48 @@ export class DatabaseStorage implements IStorage {
       totalVotes: voteCount.count,
       activeUsers: activeUserCount.count,
     };
+  }
+
+  async createTip(tip: InsertTip & { stripePaymentIntentId?: string }): Promise<Tip> {
+    const [newTip] = await db
+      .insert(tips)
+      .values(tip)
+      .returning();
+    return newTip;
+  }
+
+  async getTips(): Promise<Tip[]> {
+    return await db.select().from(tips).orderBy(desc(tips.createdAt));
+  }
+
+  async updateTipStatus(id: string, status: string): Promise<Tip | undefined> {
+    const [updated] = await db
+      .update(tips)
+      .set({ status })
+      .where(eq(tips.id, id))
+      .returning();
+    return updated || undefined;
+  }
+
+  async createFeedback(feedbackData: InsertFeedback): Promise<Feedback> {
+    const [newFeedback] = await db
+      .insert(feedback)
+      .values(feedbackData)
+      .returning();
+    return newFeedback;
+  }
+
+  async getFeedback(): Promise<Feedback[]> {
+    return await db.select().from(feedback).orderBy(desc(feedback.createdAt));
+  }
+
+  async updateFeedbackStatus(id: string, status: string): Promise<Feedback | undefined> {
+    const [updated] = await db
+      .update(feedback)
+      .set({ status })
+      .where(eq(feedback.id, id))
+      .returning();
+    return updated || undefined;
   }
 }
 

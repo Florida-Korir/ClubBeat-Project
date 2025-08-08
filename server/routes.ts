@@ -3,7 +3,7 @@ import { createServer, type Server } from "http";
 import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
 import { youTubeService } from "./youtube";
-import { insertSongRequestSchema, insertVoteSchema } from "@shared/schema";
+import { insertSongRequestSchema, insertVoteSchema, insertTipSchema, insertFeedbackSchema } from "@shared/schema";
 
 // Store active WebSocket connections
 const clients = new Set<WebSocket>();
@@ -168,6 +168,86 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Error fetching stats:', error);
       res.status(500).json({ error: 'Failed to fetch stats' });
+    }
+  });
+
+  // Song search route
+  app.get('/api/search-songs', async (req, res) => {
+    try {
+      const query = req.query.q as string;
+      if (!query) {
+        return res.status(400).json({ error: 'Query parameter is required' });
+      }
+      
+      const results = await youTubeService.searchSongs(query, 10);
+      res.json(results || []);
+    } catch (error) {
+      console.error('Error searching songs:', error);
+      res.status(500).json({ error: 'Failed to search songs' });
+    }
+  });
+
+  // Tips routes
+  app.post('/api/tips', async (req, res) => {
+    try {
+      const validatedData = insertTipSchema.parse(req.body);
+      
+      // For now, create tip without Stripe integration
+      // In production, you would create a payment intent here
+      const tip = await storage.createTip({
+        ...validatedData,
+        status: 'completed' // Simulate successful payment
+      });
+      
+      // Broadcast tip notification
+      broadcast({ 
+        type: 'tip-received', 
+        data: { amount: validatedData.amount / 100, tipper: validatedData.tipper, message: validatedData.message }
+      });
+      
+      res.status(201).json({ success: true, tip });
+    } catch (error) {
+      console.error('Error creating tip:', error);
+      res.status(400).json({ error: 'Failed to create tip' });
+    }
+  });
+
+  app.get('/api/tips', async (req, res) => {
+    try {
+      const tips = await storage.getTips();
+      res.json(tips);
+    } catch (error) {
+      console.error('Error fetching tips:', error);
+      res.status(500).json({ error: 'Failed to fetch tips' });
+    }
+  });
+
+  // Feedback routes
+  app.post('/api/feedback', async (req, res) => {
+    try {
+      const validatedData = insertFeedbackSchema.parse(req.body);
+      const feedback = await storage.createFeedback(validatedData);
+      
+      // Broadcast feedback notification to DJs
+      broadcast({ 
+        type: 'feedback-received', 
+        data: feedback 
+      });
+      
+      res.status(201).json(feedback);
+    } catch (error) {
+      console.error('Error creating feedback:', error);
+      res.status(400).json({ error: 'Failed to create feedback' });
+    }
+  });
+
+  app.get('/api/feedback', async (req, res) => {
+    try {
+      const feedback = await storage.getFeedback();
+      res.json(feedback);
+    } catch (error) {
+      console.error('Error fetching feedback:', error);
+      res.status(500).json({ error: 'Failed to fetch feedback' });
     }
   });
 

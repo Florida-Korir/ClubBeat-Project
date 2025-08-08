@@ -1,12 +1,20 @@
+import { useState } from "react";
 import { QRCodeDisplay } from "@/components/qr-code-display";
 import { SongRequestForm } from "@/components/song-request-form";
 import { LiveQueue } from "@/components/live-queue";
+import { TipDialog } from "@/components/tip-dialog";
+import { FeedbackDialog } from "@/components/feedback-dialog";
 import { useWebSocket } from "@/hooks/use-websocket";
 import { useQueryClient } from "@tanstack/react-query";
-import { Music } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { Button } from "@/components/ui/button";
+import { Music, Heart, MessageSquare } from "lucide-react";
 
 export default function Home() {
   const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const [showTipDialog, setShowTipDialog] = useState(false);
+  const [showFeedbackDialog, setShowFeedbackDialog] = useState(false);
 
   // WebSocket for real-time updates
   useWebSocket((message) => {
@@ -15,6 +23,13 @@ export default function Home() {
         message.type === 'song-request-deleted' ||
         message.type === 'votes-updated') {
       queryClient.invalidateQueries({ queryKey: ["/api/song-requests"] });
+    }
+    
+    if (message.type === 'tip-received') {
+      toast({
+        title: "Tip Sent!",
+        description: `$${message.data.amount} tip sent to the DJ!`,
+      });
     }
   });
 
@@ -47,6 +62,27 @@ export default function Home() {
             <Music className="inline h-4 w-4 mr-2" />
             Scan with your phone camera
           </p>
+          
+          {/* Tip and Feedback Buttons */}
+          <div className="flex justify-center space-x-4 mt-6">
+            <Button
+              onClick={() => setShowTipDialog(true)}
+              className="bg-gradient-to-r from-red-500 to-pink-500 text-white hover:shadow-lg hover:shadow-red-500/25 transform hover:scale-105 transition-all duration-200"
+              data-testid="tip-dj-button"
+            >
+              <Heart className="h-4 w-4 mr-2" />
+              Tip DJ
+            </Button>
+            <Button
+              onClick={() => setShowFeedbackDialog(true)}
+              variant="outline"
+              className="border-club-cyan text-club-cyan hover:bg-club-cyan hover:text-club-dark transform hover:scale-105 transition-all duration-200"
+              data-testid="feedback-button"
+            >
+              <MessageSquare className="h-4 w-4 mr-2" />
+              Feedback
+            </Button>
+          </div>
         </div>
       </section>
 
@@ -59,6 +95,10 @@ export default function Home() {
       <section className="py-8 px-4">
         <LiveQueue />
       </section>
+
+      {/* Dialogs */}
+      <TipDialog isOpen={showTipDialog} onClose={() => setShowTipDialog(false)} />
+      <FeedbackDialog isOpen={showFeedbackDialog} onClose={() => setShowFeedbackDialog(false)} />
     </div>
   );
 }

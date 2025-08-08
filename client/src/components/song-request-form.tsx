@@ -10,7 +10,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Card, CardContent } from "@/components/ui/card";
-import { Music, Plus, Check } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Music, Plus, Check, Search, Edit } from "lucide-react";
+import { SongSearch } from "@/components/song-search";
 
 const formSchema = insertSongRequestSchema.extend({
   requesterName: insertSongRequestSchema.shape.requesterName.min(1, "Name is required"),
@@ -22,6 +24,8 @@ export function SongRequestForm() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [submitted, setSubmitted] = useState(false);
+  const [selectedSong, setSelectedSong] = useState<{ songTitle: string; artist: string; youtubeUrl?: string; youtubeThumbnail?: string; youtubeDuration?: string } | null>(null);
+  const [requestMode, setRequestMode] = useState<'search' | 'manual'>('search');
 
   const form = useForm<InsertSongRequest>({
     resolver: zodResolver(formSchema),
@@ -33,7 +37,7 @@ export function SongRequestForm() {
   });
 
   const createRequestMutation = useMutation({
-    mutationFn: async (data: InsertSongRequest) => {
+    mutationFn: async (data: InsertSongRequest & { youtubeUrl?: string; youtubeThumbnail?: string; youtubeDuration?: string }) => {
       const response = await apiRequest("POST", "/api/song-requests", data);
       return response.json();
     },
@@ -44,6 +48,7 @@ export function SongRequestForm() {
         description: "Your song has been added to the queue.",
       });
       form.reset();
+      setSelectedSong(null);
       setSubmitted(true);
       setTimeout(() => setSubmitted(false), 2000);
     },
@@ -57,7 +62,38 @@ export function SongRequestForm() {
   });
 
   const onSubmit = (data: InsertSongRequest) => {
-    createRequestMutation.mutate(data);
+    if (requestMode === 'search' && selectedSong) {
+      // Use selected song data
+      createRequestMutation.mutate({
+        requesterName: data.requesterName,
+        songTitle: selectedSong.songTitle,
+        artist: selectedSong.artist,
+        youtubeUrl: selectedSong.youtubeUrl,
+        youtubeThumbnail: selectedSong.youtubeThumbnail,
+        youtubeDuration: selectedSong.youtubeDuration,
+      });
+    } else {
+      // Manual entry
+      createRequestMutation.mutate(data);
+    }
+  };
+
+  const handleSongSelect = (song: { songTitle: string; artist: string; youtubeUrl: string; youtubeThumbnail: string; youtubeDuration: string }) => {
+    setSelectedSong(song);
+    // Auto-fill the form
+    form.setValue('songTitle', song.songTitle);
+    form.setValue('artist', song.artist);
+  };
+
+  const isFormValid = () => {
+    const formData = form.getValues();
+    if (!formData.requesterName?.trim()) return false;
+    
+    if (requestMode === 'search') {
+      return !!selectedSong;
+    } else {
+      return !!(formData.songTitle?.trim() && formData.artist?.trim());
+    }
   };
 
   return (
@@ -68,6 +104,7 @@ export function SongRequestForm() {
           
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6" data-testid="song-request-form">
+              {/* Table Number Field */}
               <FormField
                 control={form.control}
                 name="requesterName"
@@ -87,47 +124,67 @@ export function SongRequestForm() {
                 )}
               />
 
-              <FormField
-                control={form.control}
-                name="songTitle"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-sm font-medium text-gray-300">Song Title</FormLabel>
-                    <FormControl>
-                      <Input
-                        {...field}
-                        placeholder="Song title"
-                        className="bg-club-dark border-club-light-gray text-white placeholder-gray-400 focus:ring-2 focus:ring-club-cyan focus:border-transparent"
-                        data-testid="input-song-title"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              {/* Song Selection Mode */}
+              <Tabs value={requestMode} onValueChange={(value) => setRequestMode(value as 'search' | 'manual')} className="w-full">
+                <TabsList className="grid w-full grid-cols-2 bg-club-light-gray">
+                  <TabsTrigger value="search" className="data-[state=active]:bg-club-cyan data-[state=active]:text-club-dark" data-testid="search-tab">
+                    <Search className="h-4 w-4 mr-2" />
+                    Search Songs
+                  </TabsTrigger>
+                  <TabsTrigger value="manual" className="data-[state=active]:bg-club-cyan data-[state=active]:text-club-dark" data-testid="manual-tab">
+                    <Edit className="h-4 w-4 mr-2" />
+                    Manual Entry
+                  </TabsTrigger>
+                </TabsList>
+                
+                <TabsContent value="search" className="mt-6">
+                  <SongSearch onSongSelect={handleSongSelect} selectedSong={selectedSong} />
+                </TabsContent>
+                
+                <TabsContent value="manual" className="mt-6 space-y-4">
+                  <FormField
+                    control={form.control}
+                    name="songTitle"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-sm font-medium text-gray-300">Song Title</FormLabel>
+                        <FormControl>
+                          <Input
+                            {...field}
+                            placeholder="Song title"
+                            className="bg-club-dark border-club-light-gray text-white placeholder-gray-400 focus:ring-2 focus:ring-club-cyan focus:border-transparent"
+                            data-testid="input-song-title"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-              <FormField
-                control={form.control}
-                name="artist"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-sm font-medium text-gray-300">Artist</FormLabel>
-                    <FormControl>
-                      <Input
-                        {...field}
-                        placeholder="Artist name"
-                        className="bg-club-dark border-club-light-gray text-white placeholder-gray-400 focus:ring-2 focus:ring-club-cyan focus:border-transparent"
-                        data-testid="input-artist"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+                  <FormField
+                    control={form.control}
+                    name="artist"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-sm font-medium text-gray-300">Artist</FormLabel>
+                        <FormControl>
+                          <Input
+                            {...field}
+                            placeholder="Artist name"
+                            className="bg-club-dark border-club-light-gray text-white placeholder-gray-400 focus:ring-2 focus:ring-club-cyan focus:border-transparent"
+                            data-testid="input-artist"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </TabsContent>
+              </Tabs>
 
               <Button
                 type="submit"
-                disabled={createRequestMutation.isPending}
+                disabled={createRequestMutation.isPending || !isFormValid()}
                 className={`w-full font-semibold py-4 rounded-lg transition-all duration-200 transform hover:scale-105 ${
                   submitted
                     ? "bg-green-500 text-white"

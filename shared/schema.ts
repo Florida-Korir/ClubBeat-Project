@@ -30,6 +30,26 @@ export const votes = pgTable("votes", {
   createdAt: timestamp("created_at").default(sql`now()`).notNull(),
 });
 
+export const tips = pgTable("tips", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tipper: text("tipper").notNull(), // table number or name
+  amount: integer("amount").notNull(), // amount in cents
+  message: text("message"), // optional tip message
+  stripePaymentIntentId: text("stripe_payment_intent_id"),
+  status: text("status").notNull().default("pending"), // pending, completed, failed
+  createdAt: timestamp("created_at").default(sql`now()`).notNull(),
+});
+
+export const feedback = pgTable("feedback", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  submitter: text("submitter").notNull(), // table number or name
+  type: text("type").notNull(), // suggestion, complaint, compliment
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  status: text("status").notNull().default("new"), // new, reviewed, implemented
+  createdAt: timestamp("created_at").default(sql`now()`).notNull(),
+});
+
 export const songRequestsRelations = relations(songRequests, ({ many }) => ({
   votes: many(votes),
 }));
@@ -40,6 +60,8 @@ export const votesRelations = relations(votes, ({ one }) => ({
     references: [songRequests.id],
   }),
 }));
+
+// No relations needed for tips and feedback as they are standalone
 
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,
@@ -56,12 +78,29 @@ export const insertVoteSchema = createInsertSchema(votes).pick({
   songRequestId: true,
 });
 
+export const insertTipSchema = createInsertSchema(tips).pick({
+  tipper: true,
+  amount: true,
+  message: true,
+});
+
+export const insertFeedbackSchema = createInsertSchema(feedback).pick({
+  submitter: true,
+  type: true,
+  title: true,
+  description: true,
+});
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type SongRequest = typeof songRequests.$inferSelect;
 export type InsertSongRequest = z.infer<typeof insertSongRequestSchema>;
 export type Vote = typeof votes.$inferSelect;
 export type InsertVote = z.infer<typeof insertVoteSchema>;
+export type Tip = typeof tips.$inferSelect;
+export type InsertTip = z.infer<typeof insertTipSchema>;
+export type Feedback = typeof feedback.$inferSelect;
+export type InsertFeedback = z.infer<typeof insertFeedbackSchema>;
 
 export type SongRequestWithVotes = SongRequest & {
   voteCount: number;

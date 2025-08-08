@@ -17,6 +17,55 @@ export class YouTubeService {
     }
   }
   
+  async searchSongs(query: string, maxResults: number = 10): Promise<YouTubeSearchResult[] | null> {
+    if (!this.apiKey) {
+      return null;
+    }
+    
+    try {
+      // Search for videos
+      const searchUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&q=${encodeURIComponent(query)}&type=video&videoCategoryId=10&maxResults=${maxResults}&key=${this.apiKey}`;
+      const searchResponse = await fetch(searchUrl);
+      
+      if (!searchResponse.ok) {
+        throw new Error(`YouTube search failed: ${searchResponse.statusText}`);
+      }
+      
+      const searchData = await searchResponse.json();
+      
+      if (!searchData.items || searchData.items.length === 0) {
+        return [];
+      }
+      
+      // Get video details for durations
+      const videoIds = searchData.items.map((item: any) => item.id.videoId).join(',');
+      const detailsUrl = `https://www.googleapis.com/youtube/v3/videos?part=contentDetails&id=${videoIds}&key=${this.apiKey}`;
+      const detailsResponse = await fetch(detailsUrl);
+      
+      if (!detailsResponse.ok) {
+        throw new Error(`YouTube details failed: ${detailsResponse.statusText}`);
+      }
+      
+      const detailsData = await detailsResponse.json();
+      
+      return searchData.items.map((video: any, index: number) => {
+        const duration = this.parseDuration(detailsData.items[index]?.contentDetails?.duration || 'PT0M0S');
+        
+        return {
+          id: video.id.videoId,
+          title: video.snippet.title,
+          channelTitle: video.snippet.channelTitle,
+          thumbnail: video.snippet.thumbnails.medium?.url || video.snippet.thumbnails.default?.url || '',
+          duration: duration,
+          url: `https://www.youtube.com/watch?v=${video.id.videoId}`,
+        };
+      });
+    } catch (error) {
+      console.error('YouTube API error:', error);
+      return null;
+    }
+  }
+
   async searchSong(query: string): Promise<YouTubeSearchResult | null> {
     if (!this.apiKey) {
       return null;
